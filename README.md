@@ -124,7 +124,7 @@ Status: ✅ done · 🟡 in progress · ⬜ not started
 | Persistent SQLite directory mounted on EC2 | ✅ | Kaif |
 | Public API URL working after auto-deploy | ✅ | Team |
 
-Credentials (Docker Hub, EC2 SSH) live in **GitHub Actions Secrets** — never in the repo.
+Credentials (Docker Hub, EC2 SSH, `JWT_SECRET_KEY`, `ADMIN_PASSWORD`) live in **GitHub Actions Secrets**, never in the repo.
 
 ## 7. Tech Stack & Deployment
 
@@ -141,8 +141,11 @@ Credentials (Docker Hub, EC2 SSH) live in **GitHub Actions Secrets** — never i
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
+$env:ADMIN_PASSWORD = "choose your own"
 uvicorn main:app --reload --port 8001
 ```
+
+`ADMIN_PASSWORD` creates the admin account (`admin@kpop.com`). Without it there is no admin, so nobody can add organizers. If you change it, the admin's password changes at the next start.
 
 Swagger UI: http://127.0.0.1:8001/docs
 
@@ -157,7 +160,7 @@ pytest -v
 
 ```powershell
 docker build -f dockerfile -t kpop-universe .
-docker run -p 8001:8001 kpop-universe
+docker run -p 8001:8001 -e ADMIN_PASSWORD="choose your own" kpop-universe
 ```
 
 Verify the API works through the container at http://127.0.0.1:8001/docs

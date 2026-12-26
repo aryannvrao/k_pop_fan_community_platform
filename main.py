@@ -41,7 +41,6 @@ class RegisterRequest(BaseModel):
     username: str
     email: str
     password: str
-    role :str = "fan"
 
 
 class LoginRequest(BaseModel):
@@ -113,7 +112,7 @@ def hello():
 # ---------- Auth ----------
 @app.post("/auth/register")
 def register_user(data: RegisterRequest):
-    if functions.register_user(username=data.username, email=data.email, password=data.password, role=data.role):
+    if functions.register_user(username=data.username, email=data.email, password=data.password, role="fan"):
         return {"message": "user registered successfully"}
     raise HTTPException(status_code=400, detail="User already exists")
 

@@ -2,6 +2,7 @@ from sqlalchemy import create_engine, String, Column, Integer, Date, ForeignKey
 from sqlalchemy.orm import Session, declarative_base
 from datetime import datetime, timedelta, timezone, time
 import os
+import secrets
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -9,16 +10,17 @@ from argon2.exceptions import VerifyMismatchError
 # ---------- Database connection ----------
 ph = PasswordHasher()
 
-DB_URL = "sqlite:///kpop.db"
+DB_URL = os.getenv("DB_URL", "sqlite:///kpop.db")
 engine = create_engine(DB_URL)
 
 ADMIN_USERNAME = "admin"
 ADMIN_EMAIL = "admin@kpop.com"
-ADMIN_PASSWORD = "123456"
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")  # set this outside the code; see the README
 
 ACCESS_TOKEN_EXPIRY = 15 #mins
 REFRESH_TOKEN_EXPIRY = 7 * 24 * 60
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "SECRET123")
+# Without JWT_SECRET_KEY, a new random key is made at each start and everyone signs in again.
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or secrets.token_urlsafe(32)
 ALGORITHM = "HS256"
 
 # ---------- Tables / Models ----------
@@ -228,13 +230,24 @@ def register_user(username, email, password, role):
 # ---------- SEED (only admins can create organizers, so add the first admin) ----------
 
 def seed_admin():
-    session = Session(engine)
+    """Create the admin from ADMIN_PASSWORD, or update the password if the setting has changed."""
+    if not ADMIN_PASSWORD:
+        return
 
-    if session.query(User).filter_by(role="admin").count() == 0:
+    session = Session(engine)
+    admin = session.query(User).filter_by(email=ADMIN_EMAIL).first()
+
+    if admin is None:
         session.add(User(username=ADMIN_USERNAME, email=ADMIN_EMAIL,
                          password=ph.hash(ADMIN_PASSWORD), role="admin"))
-        session.commit()
+    else:
+        admin.role = "admin"
+        try:
+            ph.verify(admin.password, ADMIN_PASSWORD)
+        except VerifyMismatchError:
+            admin.password = ph.hash(ADMIN_PASSWORD)
 
+    session.commit()
     session.close()
 
 
